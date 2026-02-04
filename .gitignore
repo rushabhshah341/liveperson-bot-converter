@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Output folders
+output/
+input/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Vercel
+.vercel

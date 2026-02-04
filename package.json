@@ -1,0 +1,20 @@
+{
+  "name": "liveperson-bot-json-to-csv",
+  "version": "1.0.0",
+  "description": "Convert LivePerson Bot JSON exports to CSV format",
+  "main": "jsonToCsv.js",
+  "scripts": {
+    "start": "node jsonToCsv.js",
+    "dev": "npx serve public",
+    "build": "echo 'Static site - no build needed'"
+  },
+  "keywords": [
+    "liveperson",
+    "bot",
+    "json",
+    "csv",
+    "converter"
+  ],
+  "author": "",
+  "license": "MIT"
+}

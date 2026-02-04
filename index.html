@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LivePerson Bot JSON to CSV Converter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #e4e4e4;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 2rem;
+      color: #fff;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 40px;
+      font-size: 0.95rem;
+    }
+
+    .upload-area {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px dashed #4a5568;
+      border-radius: 16px;
+      padding: 60px 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-bottom: 30px;
+    }
+
+    .upload-area:hover,
+    .upload-area.drag-over {
+      border-color: #667eea;
+      background: rgba(102, 126, 234, 0.1);
+    }
+
+    .upload-area.drag-over {
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+
+    .upload-text {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+    }
+
+    .upload-hint {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+      box-shadow: none;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+
+    .results-section {
+      display: none;
+    }
+
+    .results-section.visible {
+      display: block;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .results-title {
+      font-size: 1.3rem;
+      color: #fff;
+    }
+
+    .file-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s ease;
+    }
+
+    .file-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .file-info {
+      flex: 1;
+    }
+
+    .file-name {
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #fff;
+    }
+
+    .file-meta {
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    .file-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+
+    .file-status.success {
+      background: rgba(56, 239, 125, 0.15);
+      color: #38ef7d;
+    }
+
+    .file-status.error {
+      background: rgba(255, 107, 107, 0.15);
+      color: #ff6b6b;
+    }
+
+    .file-status.processing {
+      background: rgba(102, 126, 234, 0.15);
+      color: #667eea;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 10px;
+      margin-left: 20px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 5px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 8px 16px;
+      transition: color 0.3s ease;
+    }
+
+    .clear-btn:hover {
+      color: #ff6b6b;
+    }
+
+    @media (max-width: 600px) {
+      .file-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+      }
+
+      .file-actions {
+        margin-left: 0;
+        width: 100%;
+      }
+
+      .file-actions .btn {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .stats-bar {
+        flex-wrap: wrap;
+        gap: 20px;
+      }
+
+      .stat-item {
+        flex: 1;
+        min-width: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>LivePerson Bot JSON to CSV Converter</h1>
+    <p class="subtitle">Convert bot export JSON files to CSV format for easy analysis</p>
+
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-icon">📁</div>
+      <div class="upload-text">Drop JSON files here or click to browse</div>
+      <div class="upload-hint">Supports multiple files • Each JSON creates one CSV</div>
+      <input type="file" class="file-input" id="fileInput" accept=".json" multiple>
+    </div>
+
+    <div class="results-section" id="resultsSection">
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-value" id="totalFiles">0</div>
+          <div class="stat-label">Files Processed</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="totalRows">0</div>
+          <div class="stat-label">Total Rows</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="successCount">0</div>
+          <div class="stat-label">Successful</div>
+        </div>
+      </div>
+
+      <div class="results-header">
+        <h2 class="results-title">Converted Files</h2>
+        <div>
+          <button class="btn btn-success" id="downloadAllBtn" style="display: none;">
+            ⬇️ Download All
+          </button>
+          <button class="clear-btn" id="clearBtn">Clear All</button>
+        </div>
+      </div>
+
+      <div id="fileList"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONVERTER CLASS ====================
+    class BotJsonToCsvConverter {
+      constructor() {
+        this.groupsMap = new Map();
+        this.messagesMap = new Map();
+        this.intentsMap = new Map();
+      }
+
+      buildMaps(jsonData) {
+        this.groupsMap.clear();
+        this.messagesMap.clear();
+        this.intentsMap.clear();
+
+        if (jsonData.groups) {
+          jsonData.groups.forEach(group => {
+            this.groupsMap.set(group.id, group);
+          });
+        }
+
+        if (jsonData.conversationMessage) {
+          jsonData.conversationMessage.forEach(msg => {
+            this.messagesMap.set(msg.id, msg);
+          });
+        }
+
+        if (jsonData.associatedIntents) {
+          jsonData.associatedIntents.forEach(intent => {
+            this.intentsMap.set(intent.id, intent);
+          });
+        }
+      }
+
+      getDialogName(groupId) {
+        const group = this.groupsMap.get(groupId);
+        return group ? group.name : 'Unknown Dialog';
+      }
+
+      getPrevEngagement(prevMessageId) {
+        if (!prevMessageId) return 'No Prev Engagement';
+        const msg = this.messagesMap.get(prevMessageId);
+        return msg ? msg.name : 'No Prev Engagement';
+      }
+
+      getNextEngagement(nextMessageId) {
+        if (!nextMessageId) return 'No Next Engagement';
+        const msg = this.messagesMap.get(nextMessageId);
+        return msg ? msg.name : 'No Next Engagement';
+      }
+
+      getEngagementType(message) {
+        const interactionType = message.interactionType;
+
+        if (interactionType && ['ESCALATION', 'DIALOG_STARTER', 'UNIVERSAL', 'TEXT'].includes(interactionType)) {
+          if (message.content?.contentType === 'DYNAMIC' && interactionType !== 'ESCALATION') {
+            return 'Dynamic';
+          }
+          return interactionType;
+        }
+
+        const resultsType = message.content?.results?.type;
+        if (resultsType && ['ESCALATION', 'DIALOG_STARTER', 'UNIVERSAL'].includes(resultsType)) {
+          return resultsType;
+        }
+
+        if (message.content?.contentType === 'DYNAMIC') {
+          return 'Dynamic';
+        }
+
+        return interactionType || 'TEXT';
+      }
+
+      getEngagementText(message, engagementType) {
+        switch (engagementType) {
+          case 'DIALOG_STARTER':
+            return this.getDialogStarterText(message);
+          case 'Dynamic':
+            return 'N/A';
+          case 'TEXT':
+            return this.getTextContent(message);
+          case 'UNIVERSAL':
+          case 'ESCALATION':
+            return 'Blank';
+          default:
+            return this.getTextContent(message) || 'Blank';
+        }
+      }
+
+      getDialogStarterText(message) {
+        const patterns = message.pattern || [];
+        const patternText = patterns.length > 0 ? patterns.join(' ') : 'No Pattern';
+
+        let intentText = 'No Intent';
+        if (message.intentId) {
+          const intent = this.intentsMap.get(message.intentId);
+          if (intent) {
+            intentText = intent.displayName || intent.name;
+          }
+        }
+
+        return `Pattern:  ${patternText}\nIntent: ${intentText}`;
+      }
+
+      getTextContent(message) {
+        try {
+          const tileData = message.content?.results?.tile?.tileData;
+          if (tileData && tileData.length > 0) {
+            const text = tileData[0].text;
+            if (text && text !== 'BLANK_MESSAGE' && text.trim()) {
+              return text;
+            }
+          }
+        } catch (e) {}
+        return 'Blank';
+      }
+
+      getButtons(message, engagementType) {
+        if (engagementType === 'Dynamic') {
+          return 'N/A';
+        }
+
+        try {
+          const tileData = message.content?.results?.tile?.tileData;
+          if (tileData && tileData.length > 0) {
+            const buttons = tileData[0].buttons;
+            if (buttons && buttons.length > 0) {
+              return buttons.map(btn => btn.text || btn.title || '').filter(b => b).join('; ');
+            }
+
+            const universalWidget = tileData[0].universalWidget;
+            if (universalWidget && universalWidget.leMessageJson) {
+              try {
+                const widgetData = JSON.parse(universalWidget.leMessageJson);
+                if (widgetData.elements) {
+                  const btnTexts = widgetData.elements
+                    .filter(el => el.type === 'button')
+                    .map(el => el.title)
+                    .filter(t => t);
+                  if (btnTexts.length > 0) {
+                    return btnTexts.join('; ');
+                  }
+                }
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      getIntentName(message, engagementType) {
+        if (engagementType !== 'DIALOG_STARTER') {
+          return '';
+        }
+        if (message.intentId) {
+          const intent = this.intentsMap.get(message.intentId);
+          if (intent) {
+            return intent.name || intent.displayName || '';
+          }
+        }
+        return '';
+      }
+
+      getQuickReplies(message) {
+        try {
+          const tileData = message.content?.results?.tile?.tileData;
+          if (tileData && tileData.length > 0) {
+            const quickReplies = tileData[0].quickReplyList;
+            if (quickReplies && quickReplies.length > 0) {
+              return quickReplies.map(qr => qr.text || qr.title || qr.label || '').filter(q => q).join('; ');
+            }
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      getIntegrationName(message, engagementType) {
+        try {
+          if (engagementType === 'Dynamic') {
+            const responderName = message.content?.responderName;
+            if (responderName) {
+              return responderName;
+            }
+          }
+
+          if (engagementType === 'ESCALATION') {
+            const tileData = message.content?.results?.tile?.tileData;
+            if (tileData && tileData.length > 0) {
+              const escalation = tileData[0].escalation;
+              if (escalation && escalation.agentSkillId) {
+                return escalation.agentSkillId;
+              }
+            }
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      escapeCSV(field) {
+        if (field === null || field === undefined) {
+          return '';
+        }
+        const str = String(field);
+        if (str.includes(',') || str.includes('\n') || str.includes('"') || str.includes('\r')) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      convertToCSV(jsonData) {
+        this.buildMaps(jsonData);
+
+        const headers = [
+          'dialog_name',
+          'engagement_name',
+          'prev_engagement',
+          'engagement_type',
+          'engagement_text',
+          'buttons',
+          'next_engagement',
+          'dialog_engagement_name',
+          'intent_name',
+          'quick_replies',
+          'integration_name'
+        ];
+
+        const rows = [headers.join(',')];
+        let rowCount = 0;
+
+        if (jsonData.conversationMessage) {
+          for (const message of jsonData.conversationMessage) {
+            const dialogName = this.getDialogName(message.group);
+            const engagementName = message.name;
+            const prevEngagement = this.getPrevEngagement(message.prevMessageId);
+            const engagementType = this.getEngagementType(message);
+            const engagementText = this.getEngagementText(message, engagementType);
+            const buttons = this.getButtons(message, engagementType);
+            const nextEngagement = this.getNextEngagement(message.nextMessageId);
+            const dialogEngagementName = `${dialogName} / ${engagementName}`;
+            const intentName = this.getIntentName(message, engagementType);
+            const quickReplies = this.getQuickReplies(message);
+            const integrationName = this.getIntegrationName(message, engagementType);
+
+            const row = [
+              this.escapeCSV(dialogName),
+              this.escapeCSV(engagementName),
+              this.escapeCSV(prevEngagement),
+              this.escapeCSV(engagementType),
+              this.escapeCSV(engagementText),
+              this.escapeCSV(buttons),
+              this.escapeCSV(nextEngagement),
+              this.escapeCSV(dialogEngagementName),
+              this.escapeCSV(intentName),
+              this.escapeCSV(quickReplies),
+              this.escapeCSV(integrationName)
+            ];
+
+            rows.push(row.join(','));
+            rowCount++;
+          }
+        }
+
+        return { csv: rows.join('\n'), rowCount };
+      }
+    }
+
+    // ==================== UI CONTROLLER ====================
+    const converter = new BotJsonToCsvConverter();
+    const convertedFiles = [];
+
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const resultsSection = document.getElementById('resultsSection');
+    const fileList = document.getElementById('fileList');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const totalFilesEl = document.getElementById('totalFiles');
+    const totalRowsEl = document.getElementById('totalRows');
+    const successCountEl = document.getElementById('successCount');
+
+    // File upload handlers
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('drag-over');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('drag-over');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('drag-over');
+      const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.json'));
+      if (files.length > 0) {
+        processFiles(files);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      if (files.length > 0) {
+        processFiles(files);
+      }
+      fileInput.value = '';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      convertedFiles.length = 0;
+      fileList.innerHTML = '';
+      resultsSection.classList.remove('visible');
+      updateStats();
+    });
+
+    downloadAllBtn.addEventListener('click', downloadAll);
+
+    async function processFiles(files) {
+      resultsSection.classList.add('visible');
+
+      for (const file of files) {
+        const cardId = `file-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+        // Add processing card
+        const card = createFileCard(cardId, file.name, 'processing');
+        fileList.insertBefore(card, fileList.firstChild);
+
+        try {
+          const text = await file.text();
+          const jsonData = JSON.parse(text);
+          const { csv, rowCount } = converter.convertToCSV(jsonData);
+
+          const csvFileName = file.name.replace(/\.json$/i, '.csv');
+
+          convertedFiles.push({
+            id: cardId,
+            name: csvFileName,
+            csv: csv,
+            rowCount: rowCount
+          });
+
+          updateFileCard(cardId, csvFileName, 'success', rowCount);
+        } catch (error) {
+          updateFileCard(cardId, file.name, 'error', 0, error.message);
+        }
+      }
+
+      updateStats();
+    }
+
+    function createFileCard(id, name, status) {
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.id = id;
+      card.innerHTML = `
+        <div class="file-info">
+          <div class="file-name">${escapeHtml(name)}</div>
+          <div class="file-meta">Processing...</div>
+        </div>
+        <div class="file-status processing">
+          <div class="spinner"></div>
+          Processing
+        </div>
+        <div class="file-actions">
+          <button class="btn btn-secondary" disabled>⬇️ Download</button>
+        </div>
+      `;
+      return card;
+    }
+
+    function updateFileCard(id, name, status, rowCount, errorMsg = '') {
+      const card = document.getElementById(id);
+      if (!card) return;
+
+      const statusEl = card.querySelector('.file-status');
+      const metaEl = card.querySelector('.file-meta');
+      const nameEl = card.querySelector('.file-name');
+      const actionsEl = card.querySelector('.file-actions');
+
+      nameEl.textContent = name;
+
+      if (status === 'success') {
+        statusEl.className = 'file-status success';
+        statusEl.innerHTML = '✓ Converted';
+        metaEl.textContent = `${rowCount} rows`;
+        actionsEl.innerHTML = `
+          <button class="btn btn-success" onclick="downloadFile('${id}')">⬇️ Download</button>
+        `;
+      } else if (status === 'error') {
+        statusEl.className = 'file-status error';
+        statusEl.innerHTML = '✗ Error';
+        metaEl.textContent = errorMsg || 'Failed to convert';
+        actionsEl.innerHTML = `<button class="btn btn-secondary" disabled>⬇️ Download</button>`;
+      }
+    }
+
+    function updateStats() {
+      const successful = convertedFiles.length;
+      const totalRows = convertedFiles.reduce((sum, f) => sum + f.rowCount, 0);
+
+      totalFilesEl.textContent = successful;
+      totalRowsEl.textContent = totalRows;
+      successCountEl.textContent = successful;
+
+      downloadAllBtn.style.display = successful > 1 ? 'inline-flex' : 'none';
+    }
+
+    function downloadFile(id) {
+      const file = convertedFiles.find(f => f.id === id);
+      if (!file) return;
+
+      const blob = new Blob([file.csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadAll() {
+      convertedFiles.forEach(file => {
+        setTimeout(() => downloadFile(file.id), 100);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
